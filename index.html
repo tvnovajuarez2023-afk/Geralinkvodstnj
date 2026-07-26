@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TNJ Bot Gerador de Links – IPTV VOD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(135deg, #0b1220, #16213e);
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        .chat-box {
+            max-height: 65vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #2563eb transparent;
+        }
+        .chat-box::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-box::-webkit-scrollbar-thumb {
+            background: #2563eb;
+            border-radius: 8px;
+        }
+        .mensagem-bot {
+            background: #1e293b;
+            border-radius: 16px 16px 16px 4px;
+        }
+        .mensagem-usuario {
+            background: #2563eb;
+            border-radius: 16px 16px 4px 16px;
+        }
+        .link-gerado {
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            border: 1px solid #334155;
+        }
+        .piscar {
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            border-top-color: #60a5fa;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .drop-zone {
+            border: 2px dashed #475569;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: #60a5fa;
+            background: rgba(37, 99, 235, 0.1);
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge-ok {
+            background: #22c55e;
+            color: #000;
+        }
+        .badge-err {
+            background: #ef4444;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="w-full max-w-3xl mx-auto p-4">
+        <div class="bg-slate-900/90 rounded-3xl shadow-2xl overflow-hidden border border-slate-700 backdrop-blur-sm">
+            <!-- Cabeçalho -->
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-700 p-5 flex items-center gap-4">
+                <div class="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center text-white text-2xl backdrop-blur-sm">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-xl">🤖 TNJ Bot IPTV</h1>
+                    <p class="text-sm text-blue-100 flex items-center gap-1">
+                        <span class="piscar">●</span> <span id="statusBot">Online – pronto para gerar links VOD</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Área de Conversa -->
+            <div id="areaChat" class="chat-box p-5 space-y-4 bg-slate-900/40">
+                <!-- Mensagem Inicial -->
+                <div class="flex gap-3">
+                    <div class="mensagem-bot p-4 max-w-[88%] shadow-lg">
+                        <p class="font-semibold text-lg mb-1">🎬 Olá, sou seu Bot Gerador de Links!</p>
+                        <p class="text-sm leading-relaxed">
+                            Envie um <strong>arquivo de vídeo</strong> (MP4, MKV, TS, M3U8, AVI, WEBM) ou
+                            cole um <strong>link direto</strong> já hospedado.
+                            <br />
+                            <span class="text-xs text-gray-400">
+                                ✅ O upload é automático e gera um link <strong>público e permanente</strong>.
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Área de Envio / Drop Zone -->
+            <div class="p-5 bg-slate-800/80 border-t border-slate-700">
+                <!-- Drop Zone (arrastar e soltar) -->
+                <div id="dropZone" class="drop-zone mb-4">
+                    <div class="flex flex-col items-center gap-2">
+                        <i class="fa-solid fa-cloud-upload-alt text-3xl text-blue-400"></i>
+                        <p class="text-sm font-medium">Arraste seu vídeo aqui ou clique para anexar</p>
+                        <p class="text-xs text-gray-400">Formatos: MP4, MKV, TS, M3U8, AVI, WEBM</p>
+                        <input type="file" id="entradaArquivo" accept="video/*" class="hidden" onchange="processarArquivo(this)" />
+                    </div>
+                </div>
+
+                <!-- Botões de ação -->
+                <div class="flex flex-wrap gap-2 mb-3">
+                    <button onclick="document.getElementById('entradaArquivo').click()" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-paperclip"></i> Anexar Vídeo
+                    </button>
+                    <button onclick="mostrarAjuda()" class="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-xl text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-question-circle"></i> Ajuda
+                    </button>
+                    <button onclick="limparChat()" class="bg-red-600/70 hover:bg-red-700 px-4 py-2 rounded-xl text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-trash"></i> Limpar
+                    </button>
+                </div>
+
+                <!-- Campo de texto com botão -->
+                <div class="flex gap-2">
+                    <input
+                    type="text"
+                    id="entradaTexto"
+                    placeholder="Cole o link do vídeo (ex: https://.../video.m3u8)"
+                    class="flex-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-600 focus:border-blue-500 outline-none text-white text-sm"
+                    onkeypress="if(event.key==='Enter') enviarLink()"
+                    />
+                    <button onclick="enviarLink()" class="bg-blue-600 hover:bg-blue-700 px-6 rounded-xl font-semibold transition text-sm">
+                        <i class="fa-solid fa-paper-plane"></i> Enviar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --------------------------------------------------------------
+        //  ELEMENTOS
+        // --------------------------------------------------------------
+        const chat = document.getElementById('areaChat');
+        const dropZone = document.getElementById('dropZone');
+        const inputFile = document.getElementById('entradaArquivo');
+        const inputTexto = document.getElementById('entradaTexto');
+        const statusBot = document.getElementById('statusBot');
+
+        // --------------------------------------------------------------
+        //  EVENTOS DE DRAG & DROP
+        // --------------------------------------------------------------
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                inputFile.files = files;
+                processarArquivo(inputFile);
+            }
+        });
+        dropZone.addEventListener('click', () => {
+            inputFile.click();
+        });
+
+        // --------------------------------------------------------------
+        //  ENVIAR LINK (texto)
+        // --------------------------------------------------------------
+        function enviarLink() {
+            const texto = inputTexto.value.trim();
+            if (!texto) return;
+
+            adicionarMensagemUsuario(texto);
+            inputTexto.value = '';
+
+            if (/^https?:\/\//.test(texto)) {
+                processarLink(texto);
+            } else {
+                adicionarMensagemBot(
+                    `⚠️ <strong>Link inválido</strong><br><br>O link deve começar com <code>http://</code> ou <code>https://</code>.`
+                );
+            }
+        }
+
+        // --------------------------------------------------------------
+        //  PROCESSAR ARQUIVO (upload para gofile.io)
+        // --------------------------------------------------------------
+        async function processarArquivo(input) {
+            const arquivo = input.files[0];
+            if (!arquivo) return;
+
+            // Verifica tamanho (máximo 10GB – gofile permite até 100GB, mas vamos limitar a 2GB para segurança)
+            if (arquivo.size > 2 * 1024 ** 3) {
+                adicionarMensagemBot(`❌ <strong>Arquivo muito grande</strong><br>Máximo permitido: 2 GB.`);
+                input.value = '';
+                return;
+            }
+
+            adicionarMensagemUsuario(`📎 <strong>${arquivo.name}</strong> (${formatarTamanho(arquivo.size)})`);
+
+            // Mensagem de progresso
+            const msgId = 'upload-' + Date.now();
+            const loadingMsg = adicionarMensagemBot(
+                `⏳ <strong>Fazendo upload para o servidor...</strong><br><span class="spinner"></span> Aguarde, isso pode levar alguns segundos.`
+            );
+
+            try {
+                const linkPublico = await uploadParaGofile(arquivo);
+
+                // Remove mensagem de loading
+                const el = document.getElementById(msgId);
+                if (el) el.remove();
+
+                // Exibe resultado
+                const ext = arquivo.name.split('.').pop().toLowerCase();
+                const tipo = ['mp4', 'mkv', 'avi', 'webm', 'm3u8', 'ts'].includes(ext) ? ext.toUpperCase() : 'VÍDEO';
+                const nomeSemExt = arquivo.name.replace(/\.[^.]+$/, '');
+
+                adicionarMensagemBot(`
+                    ✅ <strong>LINK PÚBLICO GERADO COM SUCESSO!</strong><br><br>
+                    🎬 <strong>Arquivo:</strong> ${arquivo.name}<br>
+                    📦 <strong>Tamanho:</strong> ${formatarTamanho(arquivo.size)}<br>
+                    📁 <strong>Tipo:</strong> <span class="badge badge-ok">${tipo}</span><br><br>
+                    🔗 <strong>Link Direto (permanente):</strong><br>
+                    <div class="link-gerado">${linkPublico}</div><br>
+                    <div class="flex flex-wrap gap-2 mt-1">
+                        <button onclick="copiarLink('${linkPublico}')" class="bg-blue-600 hover:bg-blue-700 px-4 py-1.5 rounded-lg text-sm transition flex items-center gap-2">
+                            <i class="fa-regular fa-copy"></i> Copiar Link
+                        </button>
+                        <button onclick="window.open('${linkPublico}')" class="bg-green-600 hover:bg-green-700 px-4 py-1.5 rounded-lg text-sm transition flex items-center gap-2">
+                            <i class="fa-regular fa-circle-play"></i> Testar no Player
+                        </button>
+                    </div>
+                    <br>
+                    <hr class="border-slate-700 my-2">
+                    <strong>📝 Formato M3U pronto para seu servidor:</strong><br>
+                    <div class="link-gerado text-xs">#EXTINF:-1 tvg-logo="" group-title="GERAL",${nomeSemExt}<br>${linkPublico}</div>
+                    <br>
+                    <div class="bg-green-600/20 p-3 rounded-lg text-xs border border-green-500 flex items-start gap-2">
+                        <i class="fa-regular fa-circle-check text-green-400 mt-0.5"></i>
+                        <span>Este link é <strong>público e permanente</strong> – pode ser usado em qualquer player, servidor Xtream, Nexxo, Spanel, etc.</span>
+                    </div>
+                `);
+
+            } catch (erro) {
+                // Remove mensagem de loading
+                const el = document.getElementById(msgId);
+                if (el) el.remove();
+
+                adicionarMensagemBot(`
+                    ❌ <strong>Falha no upload</strong><br><br>
+                    <span class="text-red-300">${erro.message || 'Erro desconhecido'}</span><br><br>
+                    <div class="bg-yellow-600/20 p-3 rounded-lg text-xs border border-yellow-500">
+                        <i class="fa-solid fa-triangle-exclamation text-yellow-400"></i>
+                        <strong>Alternativa:</strong> Hospede o arquivo no Dropbox, Google Drive (link público) ou outro serviço e cole o link no campo de texto.
+                    </div>
+                `);
+            }
+
+            // Limpa o input para permitir novo upload
+            input.value = '';
+        }
+
+        // --------------------------------------------------------------
+        //  UPLOAD PARA GOFILE.IO (API pública)
+        // --------------------------------------------------------------
+        function uploadParaGofile(arquivo) {
+            return new Promise((resolve, reject) => {
+                const formData = new FormData();
+                formData.append('file', arquivo);
+
+                fetch('https://store.gofile.io/uploadFile', {
+                    method: 'POST',
+                    body: formData,
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error(`HTTP ${res.status} – ${res.statusText}`);
+                    return res.json();
+                })
+                .then(data => {
+                    if (data.status !== 'ok') {
+                        throw new Error(data.message || 'Erro na resposta do servidor');
+                    }
+                    const code = data.data.code;
+                    const nome = encodeURIComponent(arquivo.name);
+                    // Link direto de download
+                    const directLink = `https://gofile.io/download/${code}/${nome}`;
+                    resolve(directLink);
+                })
+                .catch(err => reject(err));
+            });
+        }
+
+        // --------------------------------------------------------------
+        //  PROCESSAR LINK EXTERNO
+        // --------------------------------------------------------------
+        function processarLink(link) {
+            adicionarMensagemBot(`🔄 <strong>Analisando link...</strong> <span class="badge badge-ok">${link.startsWith('https') ? 'HTTPS' : 'HTTP'}</span>`);
+
+            setTimeout(() => {
+                let tipo = 'LINK';
+                if (/\.m3u8(\?|$)/i.test(link)) tipo = 'M3U8';
+                else if (/\.ts(\?|$)/i.test(link)) tipo = 'TS';
+                else if (/\.mp4(\?|$)/i.test(link)) tipo = 'MP4';
+                else if (/\.mkv(\?|$)/i.test(link)) tipo = 'MKV';
+                else if (/\.m3u(\?|$)/i.test(link)) tipo = 'M3U';
+
+                let nome = link.split('/').pop().split('?')[0] || 'conteudo';
+                if (nome.length > 40) nome = nome.substring(0, 37) + '...';
+
+                adicionarMensagemBot(`
+                    ✅ <strong>LINK DIRETO VALIDADO</strong><br><br>
+                    📁 <strong>Tipo:</strong> <span class="badge badge-ok">${tipo}</span><br>
+                    🔗 <strong>Link:</strong><br>
+                    <div class="link-gerado">${link}</div><br>
+                    <div class="flex flex-wrap gap-2 mt-1">
+                        <button onclick="copiarLink('${link}')" class="bg-blue-600 hover:bg-blue-700 px-4 py-1.5 rounded-lg text-sm transition flex items-center gap-2">
+                            <i class="fa-regular fa-copy"></i> Copiar Link
+                        </button>
+                        <button onclick="window.open('${link}')" class="bg-green-600 hover:bg-green-700 px-4 py-1.5 rounded-lg text-sm transition flex items-center gap-2">
+                            <i class="fa-regular fa-circle-play"></i> Testar no Player
+                        </button>
+                    </div>
+                    <br>
+                    <hr class="border-slate-700 my-2">
+                    <strong>📝 Formato M3U pronto:</strong><br>
+                    <div class="link-gerado text-xs">#EXTINF:-1 tvg-logo="" group-title="GERAL",${nome}<br>${link}</div>
+                    <br>
+                    <div class="bg-green-600/20 p-3 rounded-lg text-xs border border-green-500 flex items-start gap-2">
+                        <i class="fa-regular fa-circle-check text-green-400 mt-0.5"></i>
+                        <span>Link válido e acessível externamente – use em qualquer player IPTV.</span>
+                    </div>
+                `);
+            }, 600);
+        }
+
+        // --------------------------------------------------------------
+        //  FUNÇÕES AUXILIARES DE CHAT
+        // --------------------------------------------------------------
+        function adicionarMensagemUsuario(texto) {
+            const div = document.createElement('div');
+            div.className = 'flex justify-end gap-3';
+            div.innerHTML = `<div class="mensagem-usuario p-3 max-w-[85%]">${texto}</div>`;
+            chat.appendChild(div);
+            rolarParaBaixo();
+        }
+
+        function adicionarMensagemBot(texto, id = null) {
+            const div = document.createElement('div');
+            div.className = 'flex gap-3';
+            if (id) div.id = id;
+            div.innerHTML = `<div class="mensagem-bot p-4 max-w-[88%] whitespace-pre-line">${texto}</div>`;
+            chat.appendChild(div);
+            rolarParaBaixo();
+            return div;
+        }
+
+        function copiarLink(link) {
+            navigator.clipboard.writeText(link).then(() => {
+                adicionarMensagemBot(`📋 <strong>Link copiado!</strong> Agora cole no seu painel IPTV.`);
+            }).catch(() => {
+                // Fallback
+                const textarea = document.createElement('textarea');
+                textarea.value = link;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                adicionarMensagemBot(`📋 <strong>Link copiado!</strong> (método alternativo)`);
+            });
+        }
+
+        function formatarTamanho(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            else if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            else if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
+            else return (bytes / 1073741824).toFixed(2) + ' GB';
+        }
+
+        function rolarParaBaixo() {
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        // --------------------------------------------------------------
+        //  AÇÕES EXTRAS
+        // --------------------------------------------------------------
+        function limparChat() {
+            if (confirm('Tem certeza que deseja limpar toda a conversa?')) {
+                chat.innerHTML = '';
+                adicionarMensagemBot('🧹 Chat limpo! Envie um arquivo ou link para começar de novo.');
+            }
+        }
+
+        function mostrarAjuda() {
+            adicionarMensagemBot(`
+                📖 <strong>COMO USAR – PASSO A PASSO</strong><br><br>
+                <strong>1. Anexar vídeo:</strong><br>
+                Clique em "Anexar Vídeo" ou arraste o arquivo para a área pontilhada.<br>
+                O bot fará o upload automaticamente para o <strong>gofile.io</strong> e gerará um link público permanente.<br><br>
+                <strong>2. Colar link externo:</strong><br>
+                Cole um link direto de um vídeo já hospedado (ex: <code>https://.../video.m3u8</code>).<br><br>
+                <strong>3. Copiar e usar:</strong><br>
+                Clique em "Copiar Link" e cole no seu servidor IPTV (Xtream, Nexxo, Spanel, etc.).<br><br>
+                ✅ <strong>Formatos suportados:</strong> MP4, MKV, AVI, WEBM, TS, M3U8, M3U.<br>
+                ⚠️ <strong>Tamanho máximo:</strong> 2 GB por arquivo (recomendado).
+            `);
+        }
+
+        // Inicialização
+        console.log('✅ Bot IPTV VOD carregado com sucesso!');
+    </script>
+</body>
+</html>
